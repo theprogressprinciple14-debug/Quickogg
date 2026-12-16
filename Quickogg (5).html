@@ -1,0 +1,728 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Quickogg</title>
+<meta name="claude:search" content="Quickogg is a mobile food ordering app for bus passengers on the Ramgarhwa to Sugauli route in Bihar. Customers browse menus, fill a cart, enter bus and seat details and place an order, paying online by UPI or cash on delivery. Restaurant and admin dashboards manage incoming orders, menus and prices. Green and white, rounded cards, similar to food delivery apps.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito+Sans:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: one 480px column. Customer app with floating bottom bar; #admin and #restaurant hashes open the dashboards. */
+:root{--bg:#f3faf2;--surface:#ffffff;--ink:#0f2616;--mut:#586f60;--line:#d9ebd8;--g:#12861f;--wm:#0b5d14;--soft:#e2f5df;--on:#ffffff;--sun:#ffd23f;--red:#c0302a;--amber:#9a6000;--shadow:0 2px 12px rgba(16,70,26,.09);--fd:'Baloo 2','Trebuchet MS',sans-serif;--fb:'Nunito Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b140e;--surface:#132019;--ink:#e9f6eb;--mut:#9ab5a2;--line:#24382a;--g:#34b845;--wm:#79dc86;--soft:#173320;--on:#04170a;--red:#ff8076;--amber:#f0b84a;--shadow:0 2px 12px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b140e;--surface:#132019;--ink:#e9f6eb;--mut:#9ab5a2;--line:#24382a;--g:#34b845;--wm:#79dc86;--soft:#173320;--on:#04170a;--red:#ff8076;--amber:#f0b84a;--shadow:0 2px 12px rgba(0,0,0,.4);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--fb);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+#app{max-width:480px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 120px;min-height:100dvh}
+.page{display:flex;flex-direction:column;gap:18px}
+.ic{display:inline-flex;flex:none}
+.fd{font-family:var(--fd)}
+.mut{color:var(--mut)}
+.small{font-size:13px}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:var(--shadow);min-width:0;overflow-wrap:anywhere}
+
+/* splash */
+.splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:linear-gradient(160deg,#0f7a1b 0%,#16a02a 55%,#7bd05f 100%);color:#fff;text-align:center;padding:24px;animation:fadein .5s}
+.splash .in{display:flex;flex-direction:column;align-items:center;gap:10px}
+.splash .wm{font-family:var(--fd);font-weight:800;font-size:54px;line-height:1;font-style:italic;letter-spacing:-1px}
+.splash .tag{font-size:19px;font-weight:700;opacity:.95}
+.dots{display:flex;gap:7px;margin-top:22px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#fff;opacity:.4;animation:dot 1s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes dot{50%{opacity:1;transform:translateY(-4px)}}
+@keyframes fadein{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.splash,.dots i{animation:none}}
+
+/* header bits */
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.loc{display:flex;align-items:center;gap:6px;font-weight:800;color:var(--ink);min-height:44px}
+.loc .ic{color:var(--g)}
+.iconbtn{position:relative;width:44px;height:44px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);flex:none}
+.badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 5px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand .wm{font-family:var(--fd);font-weight:800;font-size:38px;line-height:1;color:var(--wm);font-style:italic;letter-spacing:-1px}
+.brand .sub{font-weight:700;font-size:13px;color:var(--mut);letter-spacing:.2px}
+.bar{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:6px}
+.bar .bt{font-family:var(--fd);font-size:22px;font-weight:700;text-align:center;line-height:1.1}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+
+/* banner */
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:20px 18px;background:linear-gradient(135deg,#0d7a1a,#19a52d);color:#fff;display:flex;align-items:center;gap:8px}
+.hero h2{font-family:var(--fd);font-weight:800;font-size:27px;line-height:1.05;font-style:italic}
+.hero h2 b{color:var(--sun)}
+.hero p{font-weight:700;font-size:13px;margin-top:6px;opacity:.95}
+.hero .art{font-size:76px;line-height:1;flex:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:26px;background:var(--g);color:var(--on);font-weight:800;font-size:16px;text-decoration:none;text-align:center}
+.btn.white{background:#fff;color:#0b5d14;margin-top:12px;min-height:44px}
+.btn.line{background:var(--surface);color:var(--g);border:2px solid var(--g)}
+.btn.red{background:var(--surface);color:var(--red);border:2px solid var(--red)}
+.btn.block{display:flex;width:100%}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px;border-radius:20px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+
+/* search + cats */
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:4px 4px 4px 16px;box-shadow:var(--shadow)}
+.search input{flex:1;min-width:0;border:0;background:none;min-height:44px;outline:none}
+.search .go{width:44px;height:44px;border-radius:50%;background:var(--g);color:var(--on);display:grid;place-items:center}
+.hscroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;margin-inline:-2px}
+.cat{flex:none;scroll-snap-align:start;width:78px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:20px;background:var(--soft);font-weight:700;font-size:13px}
+.cat .e{font-size:30px;line-height:1}
+.sech{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sech h2{font-family:var(--fd);font-size:21px;font-weight:700}
+.link{color:var(--g);font-weight:800;display:inline-flex;align-items:center;gap:4px;min-height:36px}
+.rcard{flex:none;scroll-snap-align:start;width:170px;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);text-align:left}
+.rcard .vis{border-radius:0;width:100%;height:96px;font-size:48px}
+.rcard .b{padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.rcard .n{font-weight:800}
+
+.vis{display:block;object-fit:cover;flex:none}
+.emo{display:grid;place-items:center;background:var(--soft)}
+.v64{width:64px;height:64px;border-radius:16px;font-size:34px}
+.v88{width:88px;height:88px;border-radius:18px;font-size:46px}
+.vbig{width:100%;aspect-ratio:16/10;border-radius:24px;font-size:96px}
+.stars{color:var(--amber);font-weight:800;font-size:14px}
+.pill{display:inline-flex;align-items:center;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:800;background:var(--soft);color:var(--wm);white-space:nowrap}
+.pill.warn{background:#fff1cf;color:#8a5600}.pill.bad{background:#ffe0dc;color:#a52620}.pill.blue{background:#dcecff;color:#1d4f91}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pill.warn{background:#3a2c0b;color:#f0b84a}:root:not([data-theme="light"]) .pill.bad{background:#3d1a17;color:#ff8076}:root:not([data-theme="light"]) .pill.blue{background:#13283f;color:#8fc0ff}}
+:root[data-theme="dark"] .pill.warn{background:#3a2c0b;color:#f0b84a}:root[data-theme="dark"] .pill.bad{background:#3d1a17;color:#ff8076}:root[data-theme="dark"] .pill.blue{background:#13283f;color:#8fc0ff}
+
+/* food rows */
+.list{display:flex;flex-direction:column;gap:10px}
+.frow{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:10px;box-shadow:var(--shadow)}
+.frow .info{flex:1;min-width:0;text-align:left}
+.frow .nm{font-weight:800}
+.frow .ds{font-size:13px;color:var(--mut);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.price{font-family:var(--fd);font-weight:700;font-size:19px}
+.add{min-height:40px;padding:0 16px;border-radius:20px;background:var(--g);color:var(--on);font-weight:800}
+.add[disabled]{background:var(--line);color:var(--mut);cursor:not-allowed}
+.step{display:inline-flex;align-items:center;gap:2px;background:var(--soft);border-radius:22px;padding:3px}
+.step button{width:36px;height:36px;border-radius:50%;background:var(--surface);color:var(--g);display:grid;place-items:center}
+.step b{min-width:28px;text-align:center;font-variant-numeric:tabular-nums}
+.pop{flex:none;scroll-snap-align:start;width:150px;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);position:relative}
+.pop .vis{width:100%;height:100px;border-radius:0;font-size:52px}
+.pop .b{padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px}
+.best{position:absolute;top:0;right:0;background:var(--g);color:var(--on);font-size:11px;font-weight:800;padding:3px 10px;border-bottom-left-radius:12px;z-index:1}
+.promo{display:flex;align-items:center;gap:12px;border-radius:22px;background:var(--soft);padding:14px 16px}
+.promo .big{font-size:44px}
+.promo b{font-family:var(--fd);font-size:19px;line-height:1.1;display:block}
+
+/* forms */
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld label{font-weight:800;font-size:14px}
+.fld input,.fld select,.fld textarea{width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface)}
+.fld textarea{min-height:84px;resize:vertical}
+.fld .err{color:var(--red);font-size:13px;font-weight:700}
+.fld.bad input,.fld.bad select{border-color:var(--red)}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:14px;border-radius:20px;border:2px solid var(--line);background:var(--surface)}
+.opt[aria-checked="true"]{border-color:var(--g);background:var(--soft)}
+.radio{width:24px;height:24px;border-radius:50%;border:2px solid var(--mut);flex:none;display:grid;place-items:center;margin-top:2px}
+.opt[aria-checked="true"] .radio{border-color:var(--g);background:var(--g);color:var(--on)}
+.sum{display:flex;justify-content:space-between;gap:10px;padding:5px 0}
+.sum.tot{font-family:var(--fd);font-size:22px;font-weight:700;background:var(--soft);border-radius:14px;padding:10px 14px;margin-top:6px}
+.note{border-radius:16px;padding:12px 14px;background:#fff1cf;color:#6e4500;font-size:14px;font-weight:600}
+.okbox{border-radius:16px;padding:12px 14px;background:var(--soft);color:var(--wm);font-size:14px;font-weight:700}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .note{background:#3a2c0b;color:#f0d28a}}
+:root[data-theme="dark"] .note{background:#3a2c0b;color:#f0d28a}
+.tick{width:92px;height:92px;border-radius:50%;background:var(--g);color:var(--on);display:grid;place-items:center;margin:6px auto 0}
+.center{text-align:center}
+.tl{display:flex;flex-direction:column;gap:0}
+.tl .s{display:flex;gap:12px;align-items:center;min-height:38px}
+.tl .d{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+.tl .s.on .d{background:var(--g);border-color:var(--g);color:var(--on)}
+.tl .s.on{font-weight:800}
+.tl .s:not(.on){color:var(--mut)}
+
+/* payment + success (orange accent) */
+:root{--or:#f26a0f;--or2:#ff8a1f;--ongc:#ffffff}
+.btn.or{background:linear-gradient(180deg,var(--or2),var(--or));color:#fff;min-height:56px;font-size:19px;border-radius:30px;box-shadow:0 6px 16px rgba(242,106,15,.35)}
+.paysum{background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:18px;box-shadow:var(--shadow)}
+.paysum .rn{font-family:var(--fd);font-weight:700;font-size:24px;line-height:1.1}
+.paysum hr{border:0;border-top:1.5px solid var(--line);margin:12px 0}
+.paysum .tt{font-family:var(--fd);font-weight:700;font-size:22px}
+.paysum .amt{font-family:var(--fd);font-weight:800;font-size:38px;color:var(--g);line-height:1}
+.upi{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:8px 16px 8px 10px;border-radius:20px;border:1.5px solid var(--line);background:var(--surface);text-align:left;font-size:19px}
+.upi[aria-checked="true"]{border-color:var(--or);background:var(--soft)}
+.upi .lg{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:var(--fd);font-weight:800;font-size:20px;flex:none}
+.upi .nm{flex:1;min-width:0}
+.upi .rd{width:28px;height:28px;border-radius:50%;border:2px solid var(--mut);flex:none;display:grid;place-items:center}
+.upi[aria-checked="true"] .rd{border-color:var(--or);background:var(--or);color:#fff}
+.secure{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;color:var(--mut);font-size:15px}
+.secure .ic{color:var(--g)}
+.okpage{position:relative;overflow:hidden}
+.okpage::before,.okpage::after{content:"";position:absolute;top:-30px;width:150px;height:130px;background:#ffa64a;opacity:.9;z-index:0}
+.okpage::before{left:-50px;border-radius:0 0 100% 0}
+.okpage::after{right:-50px;border-radius:0 0 0 100%}
+.okpage>*{position:relative;z-index:1}
+.bigtick{width:150px;height:150px;border-radius:50%;background:#1b9a2b;color:#fff;display:grid;place-items:center;margin:34px auto 0;position:relative}
+.bigtick i{position:absolute;width:12px;height:12px;border-radius:50%}
+.okh{font-family:var(--fd);font-weight:800;font-size:38px;line-height:1.05;color:var(--wm);text-transform:uppercase}
+.okcard{display:flex;gap:14px;align-items:center;border-radius:22px;border:1.5px solid #bfe6bb;background:var(--soft);padding:14px}
+.okcard .sc{font-size:62px;line-height:1;flex:none}
+.okcard .tx{flex:1;min-width:0;border-left:2px solid #bfe6bb;padding-left:14px}
+.okpaid{display:flex;align-items:center;gap:14px;border-radius:20px;background:var(--soft);padding:14px 16px}
+.okpaid .ck{width:48px;height:48px;border-radius:50%;background:var(--g);color:var(--on);display:grid;place-items:center;flex:none}
+.okpaid b{font-family:var(--fd);font-size:22px;line-height:1.1;display:block;color:var(--wm)}
+/* nav */
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none;z-index:20;padding:0 max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.navin{pointer-events:auto;width:100%;max-width:480px;display:flex;align-items:center;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:30px;box-shadow:0 6px 24px rgba(10,60,20,.18);padding:6px}
+.navin button{flex:1;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;font-weight:800;color:var(--mut);border-radius:24px}
+.navin button[aria-current="page"]{color:var(--g)}
+.navin button.cartb{flex:1.15;background:var(--g);color:var(--on);position:relative}
+.navin .badge{top:2px;right:14px;border:2px solid var(--surface)}
+.cartbar{position:fixed;left:0;right:0;bottom:calc(86px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;pointer-events:none;z-index:19;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.cartbar button{pointer-events:auto;width:100%;max-width:448px;display:flex;justify-content:space-between;align-items:center;min-height:50px;padding:0 20px;border-radius:26px;background:var(--wm);color:var(--surface);font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:#10261a;color:#fff;padding:10px 18px;border-radius:22px;font-weight:700;z-index:60;max-width:90vw;text-align:center}
+.modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:20px}
+.modal .card{max-width:400px;width:100%;display:flex;flex-direction:column;gap:12px}
+
+/* dashboards */
+.dh{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.tabs{display:flex;gap:6px;background:var(--soft);border-radius:22px;padding:4px}
+.tabs button{flex:1;min-height:42px;border-radius:18px;font-weight:800;color:var(--mut)}
+.tabs button[aria-selected="true"]{background:var(--g);color:var(--on)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:10px;text-align:left}
+.stat[aria-pressed="true"]{border-color:var(--g);background:var(--soft)}
+.stat b{display:block;font-family:var(--fd);font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;font-weight:700;color:var(--mut)}
+.oc{display:flex;flex-direction:column;gap:8px}
+.oc .items{font-weight:700;background:var(--soft);border-radius:12px;padding:8px 10px}
+.oc .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px}
+.oc .kv span:nth-child(odd){color:var(--mut)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:16px;padding:4px 10px;font-weight:700;font-size:14px}
+.chip button{color:var(--red);font-weight:800;min-width:24px;min-height:24px}
+.sw{display:flex;align-items:center;gap:8px;font-weight:700}
+.sw input{width:22px;height:22px;accent-color:var(--g)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.empty{text-align:center;padding:28px 12px;color:var(--mut);font-weight:700}
+</style>
+<div id="app"></div>
+<script>
+(function(){
+'use strict';
+/* ---------- tiny helpers ---------- */
+var $=function(s,r){return (r||document).querySelector(s)};
+function h(tag,attrs){
+  var e=document.createElement(tag),k,v,i,c;
+  for(k in (attrs||{})){v=attrs[k];if(v==null||v===false)continue;
+    if(k==='class')e.className=v;
+    else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);
+    else if(k==='value')e.value=v;
+    else e.setAttribute(k,v===true?'':v)}
+  for(i=2;i<arguments.length;i++){c=arguments[i];(Array.isArray(c)?c:[c]).forEach(function(x){if(x==null||x===false)return;e.append(x.nodeType?x:document.createTextNode(String(x)))})}
+  return e}
+var ICON={
+home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+orders:'<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11l2-8H6"/>',
+back:'<path d="M15 5l-7 7 7 7"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
+pin:'<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+check:'<path d="M5 12l5 5 9-10"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+down:'<path d="M6 9l6 6 6-6"/>',
+store:'<path d="M3 9l2-5h14l2 5M4 9v11h16V9M3 9c0 2 1.5 3 3 3s3-1 3-3c0 2 1.5 3 3 3s3-1 3-3c0 2 1.5 3 3 3s3-1 3-3"/>'};
+function ic(n,s){var d=document.createElement('span');d.className='ic';d.innerHTML='<svg viewBox="0 0 24 24" width="'+(s||22)+'" height="'+(s||22)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[n]+'</svg>';return d}
+function logo(px){var d=document.createElement('span');d.className='ic';d.innerHTML='<svg viewBox="0 0 64 64" width="'+px+'" height="'+px+'" aria-hidden="true"><rect width="64" height="64" rx="18" style="fill:var(--g)"/><path d="M5 22h11M2 32h10M5 42h11" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".6"/><text x="36" y="47" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="40" fill="#fff">Q</text></svg>';return d}
+var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function money(n){return '₹'+n}
+function toast(t){var e=h('div',{class:'toast',role:'status'},t);document.body.append(e);setTimeout(function(){e.remove()},1900)}
+function when(ts){return new Date(ts).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}
+function safeImg(id){return typeof id==='string'&&/^[a-f0-9]{32}$/.test(id)}
+
+/* ---------- business constants ---------- */
+var UPI_ID='nk719641@ibl',UPI_NAME='Quickogg';  // payee for online payments (from the PhonePe QR)
+var DELIVERY=0;               // delivery charge shown in cart (Rs)
+var CATS=[['Snacks','🥟'],['Drinks','🥤'],['Sweets','🍮'],['Fast Food','🍔'],['Bakery','🥐'],['Meals','🍛']];
+var STATUSES=['Pending','Confirmed','Ready','Completed','Cancelled'];
+var SAMPLE={rests:[
+ {id:'r_pizza',name:'Pizza House',emoji:'🍕',rating:'4.5',reviews:'1.2k+',wa:'',open:true,ownerIds:[]},
+ {id:'r_ladu',name:'Ladu Gopal Bakery',emoji:'🍮',rating:'4.6',reviews:'800+',wa:'',open:true,ownerIds:[]},
+ {id:'r_burger',name:'Veg Burger Point',emoji:'🍔',rating:'4.4',reviews:'600+',wa:'',open:true,ownerIds:[]},
+ {id:'r_chai',name:'Bus Stop Chai & Snacks',emoji:'☕',rating:'4.3',reviews:'300+',wa:'',open:true,ownerIds:[]}],
+foods:[
+ {id:'f_marg',rid:'r_pizza',name:'Margherita Pizza',desc:'Classic cheese pizza, fresh and hot.',price:99,cat:'Fast Food',emoji:'🍕',avail:true,best:true},
+ {id:'f_vegpz',rid:'r_pizza',name:'Veg Pizza',desc:'Onion, capsicum, tomato and corn.',price:119,cat:'Fast Food',emoji:'🍕',avail:true},
+ {id:'f_panpz',rid:'r_pizza',name:'Paneer Pizza',desc:'Paneer tikka topping with extra cheese.',price:149,cat:'Fast Food',emoji:'🍕',avail:true},
+ {id:'f_chkpz',rid:'r_pizza',name:'Chicken Pizza',desc:'Non-veg. Spiced chicken topping.',price:179,cat:'Fast Food',emoji:'🍕',avail:true},
+ {id:'f_gulab',rid:'r_ladu',name:'Gulab Jamun (2 pcs)',desc:'Soft, sweet and warm.',price:30,cat:'Sweets',emoji:'🍮',avail:true},
+ {id:'f_ladu',rid:'r_ladu',name:'Motichoor Ladu',desc:'Fresh ladu made in ghee.',price:20,cat:'Sweets',emoji:'🟠',avail:true},
+ {id:'f_cake',rid:'r_ladu',name:'Cake Slice',desc:'Soft vanilla cake slice.',price:40,cat:'Bakery',emoji:'🍰',avail:true},
+ {id:'f_bun',rid:'r_ladu',name:'Veg Patty Bun',desc:'Baked bun with spiced veg patty.',price:25,cat:'Bakery',emoji:'🥐',avail:true},
+ {id:'f_vburg',rid:'r_burger',name:'Veg Burger',desc:'Crispy patty, lettuce, tomato and sauce.',price:49,cat:'Fast Food',emoji:'🍔',avail:true,best:true},
+ {id:'f_cburg',rid:'r_burger',name:'Cheese Burger',desc:'Veg patty with a slice of cheese.',price:69,cat:'Fast Food',emoji:'🍔',avail:true},
+ {id:'f_fries',rid:'r_burger',name:'French Fries',desc:'Hot salted fries.',price:40,cat:'Snacks',emoji:'🍟',avail:true},
+ {id:'f_cold',rid:'r_burger',name:'Cold Drink',desc:'Chilled soft drink, 250 ml.',price:20,cat:'Drinks',emoji:'🥤',avail:true,best:true},
+ {id:'f_samosa',rid:'r_chai',name:'Samosa (2 pcs)',desc:'Crispy samosa with chutney.',price:20,cat:'Snacks',emoji:'🥟',avail:true},
+ {id:'f_chai',rid:'r_chai',name:'Chai',desc:'Hot masala chai.',price:10,cat:'Drinks',emoji:'☕',avail:true},
+ {id:'f_roll',rid:'r_chai',name:'Veg Roll',desc:'Veg filling wrapped in soft roti.',price:30,cat:'Snacks',emoji:'🌯',avail:true},
+ {id:'f_chow',rid:'r_chai',name:'Chowmein',desc:'Stir-fried veg noodles.',price:40,cat:'Fast Food',emoji:'🍜',avail:true},
+ {id:'f_pani',rid:'r_chai',name:'Pani Bottle',desc:'1 litre packaged drinking water.',price:20,cat:'Drinks',emoji:'💧',avail:true},
+ {id:'f_thali',rid:'r_chai',name:'Veg Thali',desc:'Roti, sabzi, dal and rice.',price:80,cat:'Meals',emoji:'🍛',avail:true}]};
+
+/* ---------- state ---------- */
+var DB=null,USER=null,ME=null,IS_ADMIN=false,READY=false;
+var dbR=[],dbF=[],ORD=[],ordersLive=false,ordersErr=false;
+var REST=SAMPLE.rests,FOOD=SAMPLE.foods,usingSample=true;
+var S={screen:'splash',stack:[],cat:null,rid:null,fid:null,q:'',dq:1,pay:'phonepe',payErr:false,draft:null,vErr:'',oid:null,errs:{},conflict:null,placing:false,
+  filter:'all',atab:'orders',mrid:'all',editR:null,editF:null,drid:null,dtab:'new'};
+var CART=LS.get('qg_cart',{rid:null,lines:{}});
+var F=Object.assign({name:'',phone:'',bus:'',seat:'',board:'Ramgarhwa',stop:'Sugauli',notes:''},LS.get('qg_profile',{}));
+var HIST=LS.get('qg_orders',[]);
+var unsubs={};
+function restById(id){return REST.find(function(r){return r.id===id})}
+function foodById(id){return FOOD.find(function(f){return f.id===id})}
+function applyCatalog(){if(dbR.length&&dbF.length){REST=dbR;FOOD=dbF;usingSample=false}else{REST=SAMPLE.rests;FOOD=SAMPLE.foods;usingSample=true}
+  Object.keys(CART.lines).forEach(function(id){if(!foodById(id))delete CART.lines[id]});if(!cartCount())CART.rid=null}
+function cartCount(){return Object.keys(CART.lines).reduce(function(a,k){return a+CART.lines[k]},0)}
+function cartSub(){return Object.keys(CART.lines).reduce(function(s,k){var f=foodById(k);return s+(f?f.price*CART.lines[k]:0)},0)}
+function saveCart(){LS.set('qg_cart',CART)}
+function mode(){return location.hash==='#admin'?'admin':location.hash==='#restaurant'?'rest':'shop'}
+
+/* ---------- navigation + render ---------- */
+function go(screen,extra){S.stack.push(S.screen);Object.assign(S,extra||{});S.screen=screen;render();scrollTo(0,0)}
+function back(){S.screen=S.stack.pop()||'home';render();scrollTo(0,0)}
+function tab(screen){S.stack=[];S.screen=screen;S.q='';render();scrollTo(0,0)}
+var pending=false;
+function typing(){var a=document.activeElement;return a&&a!==document.body&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&$('#app').contains(a)}
+function refresh(){if(typing()){pending=true;return}render()}
+document.addEventListener('focusout',function(){if(pending){setTimeout(function(){if(pending&&!typing()){pending=false;render()}},80)}});
+document.addEventListener('visibilitychange',function(){
+  if(S.screen!=='verify')return;
+  if(document.hidden){S.left=true}else if(S.left&&!S.back){S.back=true;render()}});
+window.addEventListener('hashchange',function(){S.errs={};render();scrollTo(0,0)});
+function render(){
+  var app=$('#app');app.replaceChildren();
+  var m=mode(),v;
+  if(m==='admin')v=adminView();else if(m==='rest')v=restView();else v=shopView();
+  app.append(v);
+  if(S.conflict&&m==='shop')app.append(conflictModal());
+}
+
+/* ---------- shared UI bits ---------- */
+function vis(o,cls){
+  if(safeImg(o.img))return h('img',{class:'vis '+cls,src:'/_blob/'+o.img,alt:o.name,loading:'lazy'});
+  return h('div',{class:'vis emo '+cls,role:'img','aria-label':o.name},o.emoji||'🍽️')}
+function bar(title,right){return h('header',{class:'bar'},h('button',{class:'iconbtn',onclick:back,'aria-label':'Back'},ic('back')),h('h1',{class:'bt'},title),right||h('span'))}
+function cartBtn(){var n=cartCount();return h('button',{class:'iconbtn',onclick:function(){go('cart')},'aria-label':'Cart, '+n+' items'},ic('cart'),n?h('span',{class:'badge'},n):null)}
+function stepper(q,on){return h('div',{class:'step'},h('button',{onclick:function(){on(q-1)},'aria-label':'Decrease'},ic('minus',18)),h('b',null,q),h('button',{onclick:function(){on(q+1)},'aria-label':'Increase'},ic('plus',18)))}
+function restOpen(r){return r&&r.open!==false}
+function addControl(f){
+  var r=restById(f.rid);
+  if(!restOpen(r))return h('button',{class:'add',disabled:true},'Closed');
+  if(f.avail===false)return h('button',{class:'add',disabled:true},'Sold out');
+  var q=CART.lines[f.id]||0;
+  if(q)return stepper(q,function(n){setQty(f.id,n)});
+  return h('button',{class:'add',onclick:function(){addToCart(f,1)}},'Add +')}
+function addToCart(f,n){
+  if(CART.rid&&CART.rid!==f.rid&&cartCount()){S.conflict={f:f,n:n};render();return}
+  CART.rid=f.rid;CART.lines[f.id]=(CART.lines[f.id]||0)+n;saveCart();render();toast('Added to cart')}
+function setQty(id,q){if(q<=0)delete CART.lines[id];else CART.lines[id]=q;if(!cartCount())CART.rid=null;saveCart();render()}
+function conflictModal(){
+  var c=S.conflict,old=restById(CART.rid);
+  return h('div',{class:'modal',role:'dialog','aria-modal':'true'},h('div',{class:'card'},
+    h('h2',{class:'fd'},'Start a new cart?'),
+    h('p',null,'Your cart has items from '+(old?old.name:'another restaurant')+'. One order can have food from one restaurant only.'),
+    h('button',{class:'btn block',onclick:function(){CART={rid:null,lines:{}};var f=c.f,n=c.n;S.conflict=null;addToCart(f,n)}},'Clear cart and add'),
+    h('button',{class:'btn line block',onclick:function(){S.conflict=null;render()}},'Keep my cart')))}
+function foodRow(f,showRest){
+  var r=restById(f.rid);
+  return h('div',{class:'frow'},
+    h('button',{class:'row',style:'flex:1;min-width:0;gap:12px;text-align:left',onclick:function(){go('food',{fid:f.id,dq:1})},'aria-label':'Details of '+f.name},
+      vis(f,'v64'),
+      h('div',{class:'info'},h('div',{class:'nm'},f.name),showRest&&r?h('div',{class:'small mut'},r.name):h('div',{class:'ds'},f.desc||''),h('div',{class:'price'},money(f.price)))),
+    addControl(f))}
+function restCard(r){
+  return h('button',{class:'rcard',onclick:function(){go('rest',{rid:r.id})}},
+    vis(r,''),h('div',{class:'b'},h('div',{class:'n'},r.name),
+      h('div',{class:'row between'},h('span',{class:'stars'},'★ '+(r.rating||'New')+(r.reviews?' ('+r.reviews+')':'')),
+        restOpen(r)?h('span',{class:'pill'},'Open'):h('span',{class:'pill bad'},'Closed'))))}
+function cartBar(){
+  var n=cartCount();if(!n)return null;
+  return h('div',{class:'cartbar'},h('button',{onclick:function(){go('cart')}},h('span',null,n+(n>1?' items':' item')+' | '+money(cartSub())),h('span',{class:'row'},'View cart',ic('arrow',18))))}
+function navBar(){
+  function t(label,icon,screen){var cur=S.screen===screen;return h('button',{'aria-current':cur?'page':null,onclick:function(){tab(screen)}},ic(icon),label)}
+  var n=cartCount();
+  return h('nav',{class:'nav','aria-label':'Main'},h('div',{class:'navin'},t('Home','home','home'),t('Orders','orders','orders'),t('Profile','user','profile'),
+    h('button',{class:'cartb',onclick:function(){go('cart')},'aria-label':'Cart'},ic('cart'),'Cart',n?h('span',{class:'badge'},n):null)))}
+
+/* ---------- customer screens ---------- */
+var NONAV={verify:1,splash:1,food:1,cart:1,details:1,pay:1,confirm:1};
+function shopView(){
+  var fn={splash:splash,home:home,cats:cats,cat:catScreen,rests:restsScreen,rest:restScreen,food:foodScreen,cart:cartScreen,details:detailsScreen,pay:payScreen,verify:verifyScreen,confirm:confirmScreen,orders:ordersScreen,profile:profileScreen}[S.screen]||home;
+  var w=document.createDocumentFragment();
+  w.append(fn());
+  if(!NONAV[S.screen]){var cb=cartBar();if(cb&&S.screen!=='orders'&&S.screen!=='profile')w.append(cb);w.append(navBar())}
+  return w}
+function splash(){
+  return h('div',{class:'splash'},h('div',{class:'in'},logo(96),h('div',{class:'wm'},'Quickogg'),h('div',{class:'tag'},'Food on Your Journey'),h('div',{class:'dots','aria-hidden':'true'},h('i'),h('i'),h('i'))))}
+function brandRow(){return h('div',{class:'brand'},logo(58),h('div',null,h('div',{class:'wm'},'Quickogg'),h('div',{class:'sub'},'Order • Travel • Enjoy')))}
+function home(){
+  var w=h('div',{class:'page'});
+  w.append(h('div',{class:'toprow'},h('button',{class:'loc',onclick:function(){toast('Right now we serve the Ramgarhwa – Sugauli route')}},ic('pin',20),'Ramgarhwa – Sugauli',ic('down',18)),cartBtn()));
+  w.append(brandRow());
+  var secs=h('div',{class:'page'}),res=h('div',{class:'list'});
+  var inp=h('input',{id:'q',type:'search',placeholder:'Search food or restaurant…',value:S.q,'aria-label':'Search food or restaurant',autocomplete:'off'});
+  function showRes(){S.q=inp.value;var q=S.q.trim().toLowerCase();secs.hidden=!!q;res.hidden=!q;res.replaceChildren();if(!q)return;
+    var rs=REST.filter(function(r){return r.name.toLowerCase().indexOf(q)>-1}),fs=FOOD.filter(function(f){return (f.name+' '+(f.desc||'')+' '+f.cat).toLowerCase().indexOf(q)>-1});
+    if(!rs.length&&!fs.length)res.append(h('div',{class:'empty'},'Nothing found for “'+S.q.trim()+'”.'));
+    rs.forEach(function(r){res.append(h('button',{class:'frow',onclick:function(){go('rest',{rid:r.id})}},vis(r,'v64'),h('div',{class:'info'},h('div',{class:'nm'},r.name),h('div',{class:'small mut'},'Restaurant · ★ '+(r.rating||'New'))),ic('arrow',18)))});
+    fs.forEach(function(f){res.append(foodRow(f,true))})}
+  inp.addEventListener('input',showRes);
+  w.append(h('div',{class:'hero'},h('div',{class:'grow'},h('h2',null,'Delicious Food on Your ',h('b',null,'Bus Route!')),h('p',null,'Affordable • Fresh • Convenient'),h('button',{class:'btn white',onclick:function(){go('rests')}},'Order Now',ic('arrow',18))),h('div',{class:'art','aria-hidden':'true'},'🍔')));
+  w.append(h('div',{class:'search'},ic('search',20),inp,h('button',{class:'go',onclick:showRes,'aria-label':'Search'},ic('search',20))));
+  w.append(res);
+  secs.append(h('div',{class:'hscroll','aria-label':'Food categories'},CATS.map(function(c){return h('button',{class:'cat',onclick:function(){go('cat',{cat:c[0]})}},h('span',{class:'e'},c[1]),c[0])}),h('button',{class:'cat',onclick:function(){go('cats')}},h('span',{class:'e'},'⋯'),'More')));
+  secs.append(h('div',{class:'page',style:'gap:10px'},h('div',{class:'sech'},h('h2',null,'Our Partner Restaurants'),h('button',{class:'link',onclick:function(){go('rests')}},'View All',ic('arrow',16))),h('div',{class:'hscroll'},REST.map(restCard))));
+  var pop=FOOD.filter(function(f){return f.best&&f.avail!==false});if(pop.length<4)pop=FOOD.filter(function(f){return f.avail!==false}).slice(0,6);
+  secs.append(h('div',{class:'page',style:'gap:10px'},h('div',{class:'sech'},h('h2',null,'Popular Menu'),h('button',{class:'link',onclick:function(){go('cats')}},'View All',ic('arrow',16))),
+    h('div',{class:'hscroll'},pop.map(function(f){return h('div',{class:'pop'},f.best?h('span',{class:'best'},'Best Seller'):null,
+      h('button',{onclick:function(){go('food',{fid:f.id,dq:1})},'aria-label':'Details of '+f.name,style:'display:block;width:100%;text-align:left'},vis(f,''),h('div',{class:'b',style:'padding-bottom:0'},h('div',{class:'nm',style:'font-weight:800'},f.name))),
+      h('div',{class:'b row between',style:'flex-direction:row'},h('span',{class:'price'},money(f.price)),addControl(f)))}))));
+  secs.append(h('div',{class:'promo'},h('span',{class:'big','aria-hidden':'true'},'🚌'),h('div',null,h('b',null,'Order before you board'),h('span',{class:'small'},'Food is ready at your stop. Pay cash or UPI on delivery.'))));
+  w.append(secs);
+  if(S.q.trim())showRes();else res.hidden=true;
+  return w}
+function cats(){
+  return h('div',{class:'page'},bar('Food Categories'),h('div',{class:'two'},CATS.map(function(c){var n=FOOD.filter(function(f){return f.cat===c[0]}).length;
+    return h('button',{class:'card',style:'display:flex;flex-direction:column;align-items:center;gap:4px;padding:20px 10px',onclick:function(){go('cat',{cat:c[0]})}},h('span',{style:'font-size:46px;line-height:1'},c[1]),h('b',{class:'fd',style:'font-size:19px'},c[0]),h('span',{class:'small mut'},n+(n===1?' item':' items')))})))}
+function catScreen(){
+  var fs=FOOD.filter(function(f){return f.cat===S.cat});
+  return h('div',{class:'page'},bar(S.cat),fs.length?h('div',{class:'list'},fs.map(function(f){return foodRow(f,true)})):h('div',{class:'empty'},'No items in '+S.cat+' yet.'))}
+function restsScreen(){
+  return h('div',{class:'page'},bar('Restaurants'),h('div',{class:'list'},REST.map(function(r){var n=FOOD.filter(function(f){return f.rid===r.id}).length;
+    return h('button',{class:'frow',onclick:function(){go('rest',{rid:r.id})}},vis(r,'v88'),h('div',{class:'info'},h('div',{class:'nm'},r.name),h('div',{class:'stars'},'★ '+(r.rating||'New')+(r.reviews?' ('+r.reviews+')':'')),h('div',{class:'row small',style:'gap:6px;margin-top:4px'},restOpen(r)?h('span',{class:'pill'},'Open'):h('span',{class:'pill bad'},'Closed'),h('span',{class:'mut'},n+' items'))),h('span',{class:'link'},'View menu'))})))}
+function restScreen(){
+  var r=restById(S.rid);if(!r)return h('div',{class:'page'},bar('Restaurant'),h('div',{class:'empty'},'Restaurant not found.'));
+  var fs=FOOD.filter(function(f){return f.rid===r.id});
+  return h('div',{class:'page'},bar(r.name),vis(r,'vbig'),
+    h('div',{class:'row between'},h('div',null,h('h2',{class:'fd',style:'font-size:24px'},r.name),h('div',{class:'stars'},'★ '+(r.rating||'New')+(r.reviews?' ('+r.reviews+' reviews)':''))),restOpen(r)?h('span',{class:'pill'},'Open now'):h('span',{class:'pill bad'},'Closed')),
+    restOpen(r)?null:h('div',{class:'note'},'This restaurant is closed right now. You can look at the menu, but ordering is paused.'),
+    h('div',{class:'list'},fs.length?fs.map(function(f){return foodRow(f,false)}):h('div',{class:'empty'},'Menu coming soon.')))}
+function foodScreen(){
+  var f=foodById(S.fid);if(!f)return h('div',{class:'page'},bar('Food'),h('div',{class:'empty'},'Item not found.'));
+  var r=restById(f.rid),ok=restOpen(r)&&f.avail!==false;
+  var tot=h('span',null,money(f.price*S.dq));
+  return h('div',{class:'page'},bar('Food Details'),vis(f,'vbig'),
+    h('div',null,h('h2',{class:'fd',style:'font-size:26px;line-height:1.1'},f.name),r?h('div',{class:'small mut'},'from '+r.name):null),
+    h('p',null,f.desc||''),
+    h('div',{class:'row between'},h('span',{class:'price',style:'font-size:28px'},money(f.price)),ok?stepper(S.dq,function(n){S.dq=Math.max(1,Math.min(20,n));render()}):h('span',{class:'pill bad'},restOpen(r)?'Sold out':'Closed')),
+    h('button',{class:'btn block',disabled:!ok,onclick:function(){var n=S.dq;if(CART.rid&&CART.rid!==f.rid&&cartCount()){S.conflict={f:f,n:n};render();return}CART.rid=f.rid;CART.lines[f.id]=(CART.lines[f.id]||0)+n;saveCart();toast('Added to cart');back()}},'Add to Cart · ',tot))}
+function cartScreen(){
+  var ids=Object.keys(CART.lines);
+  if(!ids.length)return h('div',{class:'page'},bar('Your Cart'),h('div',{class:'empty'},h('div',{style:'font-size:56px'},'🛒'),h('p',null,'Your cart is empty.')),h('button',{class:'btn block',onclick:function(){tab('home')}},'Browse food'));
+  var sub=cartSub(),r=restById(CART.rid);
+  return h('div',{class:'page'},bar('Your Cart',h('button',{class:'iconbtn',style:'color:var(--red)','aria-label':'Clear cart',onclick:function(){CART={rid:null,lines:{}};saveCart();render()}},ic('trash',20))),
+    r?h('div',{class:'row small mut'},ic('store',18),'Ordering from '+r.name):null,
+    h('div',{class:'list'},ids.map(function(id){var f=foodById(id),q=CART.lines[id];return h('div',{class:'frow'},vis(f,'v64'),h('div',{class:'info'},h('div',{class:'nm'},f.name),h('div',{class:'small mut'},money(f.price)+' each'),h('div',{class:'price'},money(f.price*q))),
+      h('div',{class:'row',style:'flex-direction:column;gap:6px;align-items:flex-end'},stepper(q,function(n){setQty(id,n)}),h('button',{class:'link small',style:'color:var(--red)',onclick:function(){setQty(id,0)}},'Remove')))})),
+    h('div',{class:'card'},h('div',{class:'sum'},h('span',null,'Item total'),h('b',null,money(sub))),h('div',{class:'sum'},h('span',null,'Delivery charge (Bus)'),h('b',null,money(DELIVERY))),h('div',{class:'sum tot'},h('span',null,'Total Amount'),h('span',null,money(sub+DELIVERY)))),
+    h('button',{class:'btn block',onclick:function(){go('details')}},'Continue',ic('arrow',18)))}
+function field(label,key,o){
+  o=o||{};var err=S.errs[key];
+  var inp=o.area?h('textarea',{id:'f_'+key,rows:3,placeholder:o.ph||'',maxlength:200}):h('input',{id:'f_'+key,type:o.type||'text',placeholder:o.ph||'',maxlength:o.max||60,inputmode:o.mode,autocomplete:o.ac||'off',list:o.list,'aria-invalid':err?'true':null});
+  inp.value=F[key]||'';
+  inp.addEventListener('input',function(){F[key]=inp.value});
+  return h('div',{class:'fld'+(err?' bad':'')},h('label',{for:'f_'+key},label),inp,err?h('span',{class:'err'},err):null)}
+function validate(){var e={};
+  if(F.name.trim().length<2)e.name='Enter your name';
+  if(!/^[6-9]\d{9}$/.test(F.phone.trim()))e.phone='Enter a valid 10-digit mobile number';
+  if(!F.bus.trim())e.bus='Enter the bus name';
+  if(!F.seat.trim())e.seat='Enter your seat number';
+  if(!F.board.trim())e.board='Enter your boarding point';
+  if(!F.stop.trim())e.stop='Enter the delivery stop';return e}
+function detailsScreen(){
+  if(!cartCount())return cartScreen();
+  return h('div',{class:'page'},bar('Order Details'),
+    h('datalist',{id:'stops'},h('option',{value:'Ramgarhwa'}),h('option',{value:'Sugauli'})),
+    h('div',{class:'card page',style:'gap:12px'},h('h2',{class:'fd',style:'font-size:20px'},'Customer details'),field('Your name','name',{ac:'name',ph:'e.g. Anurag Singh'}),field('Mobile number','phone',{type:'tel',mode:'numeric',max:10,ac:'tel',ph:'10-digit number'})),
+    h('div',{class:'card page',style:'gap:12px'},h('h2',{class:'fd',style:'font-size:20px'},'Bus details'),field('Bus name','bus',{ph:'e.g. Maa Laxmi Bihar Express'}),field('Seat number','seat',{max:10,ph:'e.g. 12A'}),
+      h('div',{class:'two'},field('Boarding point','board',{list:'stops'}),field('Delivery stop','stop',{list:'stops'}))),
+    h('div',{class:'card page',style:'gap:12px'},field('Additional instructions (optional)','notes',{area:true,ph:'Less spicy, no onion, call me at the stop…'})),
+    h('button',{class:'btn block',onclick:function(){S.errs=validate();if(Object.keys(S.errs).length){render();var e=$('.fld.bad input, .fld.bad select');if(e){e.scrollIntoView({block:'center'});e.focus()}return}go('pay')}},'Continue to Payment',ic('arrow',18)))}
+var APPS={phonepe:['PhonePe','phonepe://pay?','#5f259f','P'],gpay:['Google Pay','tez://upi/pay?','#2f7be5','G'],paytm:['Paytm','paytmmp://pay?','#00b9f1','P'],upi:['WhatsApp / other UPI app','upi://pay?','#12861f','W']};
+function upiLink(o,app){var a=APPS[app||o.payApp]||APPS.upi;return a[1]+'pa='+encodeURIComponent(UPI_ID)+'&pn='+encodeURIComponent(UPI_NAME)+'&am='+Number(o.total).toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Quickogg '+o.oid)+'&tr='+encodeURIComponent(o.oid)}
+function openUpi(link){try{var a=document.createElement('a');a.href=link;a.rel='noopener';document.body.append(a);a.click();a.remove()}catch(e){}}
+function payScreen(){
+  if(!cartCount())return cartScreen();
+  var r=restById(CART.rid),ids=Object.keys(CART.lines),total=cartSub()+DELIVERY;
+  var items=ids.map(function(id){return CART.lines[id]+' x '+foodById(id).name}).join(', ');
+  function opt(val,title,sub,badge,bg){var on=S.pay===val;
+    return h('button',{class:'upi',role:'radio','aria-checked':on?'true':'false',onclick:function(){S.pay=val;S.payErr=false;render()}},h('span',{class:'lg',style:'background:'+bg},badge),h('span',{class:'nm'},title,sub?h('span',{class:'small mut',style:'display:block;font-weight:600'},sub):null),h('span',{class:'rd'},on?ic('check',16):null))}
+  var online=S.pay!=='cod';
+  return h('div',{class:'page'},bar('Payment'),
+    h('div',{class:'paysum'},h('div',{class:'row between',style:'align-items:flex-start'},h('div',{class:'grow'},h('div',{class:'rn'},r?r.name:'Quickogg'),h('div',{class:'mut',style:'font-size:18px;margin-top:4px'},items)),h('b',{class:'fd',style:'font-size:24px'},money(cartSub()))),
+      h('hr'),h('div',{class:'row between'},h('span',{class:'tt'},'Total Amount'),h('span',{class:'amt'},money(total)))),
+    h('h2',{class:'fd',style:'font-size:24px'},'Choose Payment Method'),
+    h('div',{class:'list',role:'radiogroup','aria-label':'Payment method'},
+      Object.keys(APPS).map(function(k){var a=APPS[k];return opt(k,a[0],k==='upi'?'Opens WhatsApp Pay or any UPI app on your phone':'Pay online now',a[3],a[2])}),
+      opt('cod','Cash on Delivery','Pay cash when your food arrives','💵','#f26a0f')),
+    S.payErr?h('div',{class:'note'},'Your order could not be sent. No money was taken. Please try again.'):null,
+    h('button',{class:'btn or block',disabled:S.placing,onclick:payNow},S.placing?'Please wait…':(online?'Pay Now '+money(total):'Place Order '+money(total))),
+    online?h('div',{class:'small mut center'},'Your order is placed only after the payment is done.'):null,
+    h('div',{class:'secure'},ic('check',18),'Secure & Encrypted Payment'))}
+function cartSig(){return CART.rid+'|'+JSON.stringify(CART.lines)}
+function payNow(){
+  if(S.placing)return;
+  if(S.pay==='cod'){placeOrder('Cash on Delivery');return}
+  var sig=cartSig();
+  if(!S.draft||S.draft.sig!==sig||S.draft.total!==cartSub()+DELIVERY){S.draft=buildOrder('Online (UPI)');S.draft.sig=sig}
+  S.draft.payApp=S.pay;S.vErr='';S.left=false;S.back=false;clearTimeout(S.bt);S.bt=setTimeout(function(){if(S.screen==='verify'&&!S.back){S.back=true;render()}},90000);
+  go('verify');
+  openUpi(upiLink(S.draft))}
+function verifyScreen(){
+  var o=S.draft;if(!o)return payScreen();
+  return h('div',{class:'page'},bar('Complete Payment'),
+    h('div',{class:'paysum center'},h('div',{class:'mut'},'Pay exactly'),h('div',{class:'amt',style:'margin:6px 0'},money(o.total)),h('div',{class:'small mut'},'to Quickogg')),
+    h('div',{class:'card page',style:'gap:8px'},h('b',null,'Pay in '+APPS[o.payApp][0]),h('span',{class:'small mut'},'The app should have opened with the amount filled in. If it did not, tap below.'),
+      h('a',{class:'btn or block',href:upiLink(o),rel:'noopener'},'Open '+APPS[o.payApp][0]+' to pay '+money(o.total))),
+    S.vErr?h('div',{class:'note'},S.vErr):null,
+    S.back?h('button',{class:'btn block',disabled:S.placing,onclick:submitOnline},S.placing?'Please wait…':'I have paid – place my order'):h('div',{class:'note center'},'Finish the payment in your UPI app. The “place my order” button appears here when you come back.'),
+    h('div',{class:'small mut center'},'Your order reaches the restaurant after Quickogg confirms your payment.'))}
+async function submitOnline(){
+  var o=S.draft;
+  if(S.placing)return;S.placing=true;S.vErr='';render();
+  o.at=Date.now();var saved='device';
+  if(DB){try{await DB.doc('orders/'+o.oid).set(o);saved='cloud'}catch(e){}}
+  if(saved!=='cloud'){S.placing=false;S.vErr='Your order could not be saved. Do not pay again. Tap the button to try again.';render();return}
+  delete o.sig;o.saved='cloud';HIST.unshift(o);HIST=HIST.slice(0,20);LS.set('qg_orders',HIST);
+  LS.set('qg_profile',{name:F.name,phone:F.phone,bus:F.bus});
+  CART={rid:null,lines:{}};saveCart();S.draft=null;S.placing=false;S.oid=o.oid;S.stack=[];S.screen='confirm';
+  watchOrder(o.oid);render();scrollTo(0,0)}
+function newOid(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')};return 'QG'+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+'-'+Math.random().toString(36).slice(2,6).toUpperCase()}
+function buildOrder(o_pay){
+  var r=restById(CART.rid),items=Object.keys(CART.lines).map(function(id){var f=foodById(id);return {id:id,name:f.name,qty:CART.lines[id],price:f.price}}),sub=cartSub();
+  return {oid:newOid(),rid:CART.rid,rname:r?r.name:'',items:items,sub:sub,delivery:DELIVERY,total:sub+DELIVERY,cname:F.name.trim(),phone:F.phone.trim(),bus:F.bus.trim(),seat:F.seat.trim(),board:F.board.trim(),stop:F.stop.trim(),notes:F.notes.trim(),pay:o_pay||'',paid:false,status:'Pending',at:Date.now()}}
+async function placeOrder(label){
+  if(S.placing)return;S.placing=true;render();
+  var o=buildOrder(label),saved='device';
+  if(DB){try{await DB.doc('orders/'+o.oid).set(o);saved='cloud'}catch(e){saved='device'}}
+  if(saved!=='cloud'){S.placing=false;S.payErr=true;render();return}
+  o.saved=saved;HIST.unshift(o);HIST=HIST.slice(0,20);LS.set('qg_orders',HIST);
+  LS.set('qg_profile',{name:F.name,phone:F.phone,bus:F.bus});
+  CART={rid:null,lines:{}};saveCart();S.placing=false;S.oid=o.oid;S.stack=[];S.screen='confirm';
+  watchOrder(o.oid);
+  render();scrollTo(0,0)}
+function watchOrder(oid){
+  if(!DB||unsubs[oid])return;
+  try{unsubs[oid]=DB.doc('orders/'+oid).onSnapshot(function(s){if(!s.exists)return;var d=s.data(),st=d.status,o=HIST.find(function(x){return x.oid===oid});if(o&&(o.status!==st||o.paid!==!!d.paid)){o.status=st;o.paid=!!d.paid;LS.set('qg_orders',HIST);refresh()}},function(){})}catch(e){}}
+function statusPill(st){return h('span',{class:'pill '+(st==='Cancelled'?'bad':st==='Pending'?'warn':st==='Ready'?'blue':'')},st)}
+function confirmScreen(){
+  var o=HIST.find(function(x){return x.oid===S.oid});
+  if(!o)return h('div',{class:'page'},bar('Order'),h('div',{class:'empty'},'Order not found on this phone.'));
+  var paid=o.paid===true,online=o.pay==='Online (UPI)',cancelled=o.status==='Cancelled';
+  var steps=['Pending','Confirmed','Ready','Completed'],idx=steps.indexOf(o.status),names={Pending:'Order received',Confirmed:'Accepted by restaurant',Ready:'Food is ready',Completed:'Delivered'};
+  var dots=[[8,22,'#ffa64a'],[88,30,'#ffd23f'],[12,78,'#ff8a1f'],[92,70,'#34b845']];
+  var tick=h('div',{class:'bigtick'},ic('check',84),dots.map(function(d){return h('i',{style:'left:'+d[0]+'%;top:'+d[1]+'%;background:'+d[2]})}));
+  var w=h('div',{class:'page okpage'},
+    tick,
+    h('h1',{class:'okh center'},paid?'Order Confirmed!':(online?'Payment Submitted':'Order Placed!')),
+    h('p',{class:'center',style:'font-size:19px'},paid?'Your food order has been confirmed and will be prepared soon.':online?'Thank you! We are checking your payment. Your order goes to the restaurant as soon as it is confirmed.':'Your order has been placed and will be prepared soon.'),
+    h('div',{class:'okcard'},h('span',{class:'sc','aria-hidden':'true'},'🛵'),h('div',{class:'tx'},h('b',{class:'fd',style:'font-size:22px;display:block'},'Order #'+o.oid),h('div',{style:'font-size:18px'},o.rname),o.items.map(function(i){return h('div',{style:'font-size:18px'},i.qty+' x '+i.name)}),h('b',{class:'fd',style:'font-size:34px;color:var(--g);display:block;margin-top:4px'},money(o.total)))),
+    paid?h('div',{class:'okpaid'},h('span',{class:'ck'},ic('check',26)),h('div',null,h('b',null,'Payment Successful'),h('span',{class:'mut'},'Thank you for choosing Quickogg!')))
+        :(online?h('div',{class:'okpaid'},h('span',{class:'ck',style:'background:var(--or)'},ic('check',24)),h('div',null,h('b',null,'Checking your payment'),h('span',{class:'mut'},'Updates here once payment is received'))):h('p',{class:'center fd',style:'font-size:20px;color:var(--wm)'},'Thank you for choosing Quickogg!')),
+    
+    h('button',{class:'btn or block',onclick:function(){var t=$('#trk');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}},'Track Your Order',ic('arrow',20)),
+    h('div',{class:'card oc'},h('div',{class:'kv'},h('span',null,'Name'),h('span',null,o.cname),h('span',null,'Mobile'),h('span',null,o.phone),h('span',null,'Bus'),h('span',null,o.bus),h('span',null,'Seat'),h('span',null,o.seat),h('span',null,'Boarding'),h('span',null,o.board),h('span',null,'Delivery stop'),h('span',null,o.stop),online?h('span',null,'Payment'):null,online?h('span',null,paid?'Paid online (UPI)':'Online (UPI)'):null,o.notes?h('span',null,'Note'):null,o.notes?h('span',null,o.notes):null)),
+    h('div',{class:'card',id:'trk'},h('h2',{class:'fd',style:'font-size:19px;margin-bottom:6px'},'Track your order'),cancelled?h('div',{class:'pill bad'},'Cancelled'):h('div',{class:'tl'},steps.map(function(s,i){return h('div',{class:'s'+(i<=idx?' on':'')},h('span',{class:'d'},i<=idx?ic('check',13):null),names[s])}))),
+    h('button',{class:'btn line block',onclick:function(){tab('home')}},'Back to Home'));
+  return w}
+function ordersScreen(){
+  return h('div',{class:'page'},h('h1',{class:'fd',style:'font-size:28px'},'My Orders'),
+    HIST.length?h('div',{class:'list'},HIST.map(function(o){return h('button',{class:'card',style:'text-align:left',onclick:function(){S.oid=o.oid;go('confirm')}},h('div',{class:'row between'},h('b',null,'#'+o.oid),statusPill(o.status)),h('div',{class:'small mut'},when(o.at)+' · '+o.rname),h('div',{class:'row between',style:'margin-top:4px'},h('span',{class:'small'},o.items.map(function(i){return i.qty+'× '+i.name}).join(', ')),h('b',null,money(o.total))))})):h('div',{class:'empty'},h('div',{style:'font-size:48px'},'🍽️'),h('p',null,'No orders yet. Your orders will show here.')))}
+function profileScreen(){
+  return h('div',{class:'page'},h('h1',{class:'fd',style:'font-size:28px'},'Profile'),
+    h('div',{class:'card page',style:'gap:12px'},field('Your name','name',{ac:'name'}),field('Mobile number','phone',{type:'tel',mode:'numeric',max:10,ac:'tel'}),
+      h('button',{class:'btn sm',style:'align-self:flex-start',onclick:function(){LS.set('qg_profile',{name:F.name,phone:F.phone,bus:F.bus});toast('Saved on this phone')}},'Save')),
+    h('div',{class:'card page',style:'gap:6px'},h('h2',{class:'fd',style:'font-size:19px'},'About Quickogg'),h('p',null,'Quickogg brings affordable food and refreshments to bus passengers. Now serving the Ramgarhwa – Sugauli route, Bihar.'),h('p',{class:'small mut'},'Founder: Anurag Singh · Co-founders: Ritik Singh, Aditya Singh')),
+    h('a',{class:'link',href:'#restaurant'},'Restaurant partner login',ic('arrow',16)))}
+
+/* ---------- shared order card + dashboard bits ---------- */
+function dashHead(title){return h('div',{class:'dh'},h('div',{class:'row'},logo(40),h('div',null,h('b',{class:'fd',style:'font-size:22px;line-height:1.1;display:block'},title),h('span',{class:'small mut'},'Quickogg'))),h('a',{class:'link',href:'#shop'},'Customer app'))}
+function gate(title,msg){return h('div',{class:'page'},dashHead(title),h('div',{class:'card center page',style:'gap:8px;padding:28px 16px'},h('div',{style:'font-size:44px'},'🔒'),h('h2',{class:'fd'},title),h('p',{class:'mut'},msg)))}
+async function setStatus(oid,st){try{await DB.doc('orders/'+oid).update({status:st});toast('Marked '+st)}catch(e){toast('Could not update. Try again.')}}
+function orderCard(o,acts){
+  return h('div',{class:'card oc'},
+    h('div',{class:'row between'},h('b',null,'#'+o.oid),statusPill(o.status)),
+    h('div',{class:'small mut'},when(o.at)+(o.rname?' · '+o.rname:'')),
+    h('div',{class:'items'},(o.items||[]).map(function(i){return h('div',null,i.qty+' × '+i.name)})),
+    h('div',{class:'row between'},h('span',{class:'row',style:'gap:6px'},h('span',{class:'mut'},o.pay),o.pay==='Online (UPI)'?(o.paid?h('span',{class:'pill'},'Paid'):h('span',{class:'pill warn'},'Awaiting payment')):null),h('b',{class:'fd',style:'font-size:20px'},money(o.total))),
+    h('div',{class:'kv'},h('span',null,'Customer'),h('span',null,o.cname+' · '+o.phone),h('span',null,'Bus'),h('span',null,o.bus+' · Seat '+o.seat),h('span',null,'Boarding'),h('span',null,o.board),h('span',null,'Deliver at'),h('span',null,o.stop),o.payApp?h('span',null,'Paid via'):null,o.payApp?h('span',null,(APPS[o.payApp]||[o.payApp])[0]):null,o.notes?h('span',null,'Note'):null,o.notes?h('span',null,o.notes):null),
+    acts||null)}
+function restActions(o){
+  var a=h('div',{class:'acts'});
+  
+  if(o.status==='Pending'){a.append(h('button',{class:'btn sm',onclick:function(){setStatus(o.oid,'Confirmed')}},'Accept'),h('button',{class:'btn sm red',onclick:function(){setStatus(o.oid,'Cancelled')}},'Reject'))}
+  else if(o.status==='Confirmed')a.append(h('button',{class:'btn sm',onclick:function(){setStatus(o.oid,'Ready')}},'Mark ready'),h('button',{class:'btn sm red',onclick:function(){setStatus(o.oid,'Cancelled')}},'Cancel'));
+  else if(o.status==='Ready')a.append(h('button',{class:'btn sm',onclick:function(){setStatus(o.oid,'Completed')}},'Mark completed'));
+  return a.children.length?a:null}
+function subOrders(){
+  if(!DB||ordersLive)return;ordersLive=true;
+  DB.collection('orders').orderBy('at','desc').limit(300).onSnapshot(function(s){ORD=s.docs.map(function(d){return Object.assign({},d.data(),{oid:d.id})});ordersErr=false;refresh()},function(){ordersErr=true;refresh()})}
+function isToday(o){return o.at>=new Date().setHours(0,0,0,0)}
+
+/* ---------- restaurant dashboard ---------- */
+function restView(){
+  var w=h('div',{class:'page'});w.append(dashHead('Restaurant dashboard'));
+  if(!READY)return h('div',{class:'page'},dashHead('Restaurant dashboard'),h('div',{class:'empty'},'Loading…'));
+  if(!DB)return gate('Sign in needed','Open this page while signed in to Claude with the account linked to your restaurant.');
+  subOrders();
+  var mine=IS_ADMIN?dbR.slice():dbR.filter(function(r){return ME&&ME.id&&(r.ownerIds||[]).indexOf(ME.id)>-1});
+  if(!mine.length)return gate('No restaurant linked','Your account is not linked to a restaurant yet. Ask the Quickogg admin to add you as a partner.');
+  if(!S.drid||!mine.some(function(r){return r.id===S.drid}))S.drid=mine[0].id;
+  var ids=IS_ADMIN&&mine.length>1?[S.drid]:mine.map(function(r){return r.id});
+  if(mine.length>1)w.append(h('div',{class:'fld'},h('label',{for:'drsel'},'Restaurant'),(function(){var s=h('select',{id:'drsel'},mine.map(function(r){return h('option',{value:r.id,selected:r.id===S.drid},r.name)}));s.addEventListener('change',function(){S.drid=s.value;render()});return s})()));
+  else w.append(h('div',{class:'row'},ic('store',20),h('b',null,mine[0].name)));
+  var mo=ORD.filter(function(o){return ids.indexOf(o.rid)>-1&&(o.pay!=='Online (UPI)'||o.paid)});
+  var groups={new:mo.filter(function(o){return o.status==='Pending'}),active:mo.filter(function(o){return o.status==='Confirmed'||o.status==='Ready'}),done:mo.filter(function(o){return o.status==='Completed'||o.status==='Cancelled'})};
+  w.append(h('div',{class:'tabs',role:'tablist'},[['new','New'],['active','In progress'],['done','Done']].map(function(t){return h('button',{role:'tab','aria-selected':S.dtab===t[0]?'true':'false',onclick:function(){S.dtab=t[0];render()}},t[1]+' ('+groups[t[0]].length+')')})));
+  if(ordersErr)w.append(h('div',{class:'note'},'Orders could not be loaded for your account. Ask the admin to give you partner (Contributor) access.'));
+  var list=groups[S.dtab];
+  w.append(list.length?h('div',{class:'list'},list.map(function(o){return orderCard(o,restActions(o))})):h('div',{class:'empty'},'No orders here.'));
+  return w}
+
+/* ---------- admin dashboard ---------- */
+function adminView(){
+  var w=h('div',{class:'page'});w.append(dashHead('Admin dashboard'));
+  if(!READY)return h('div',{class:'page'},dashHead('Admin dashboard'),h('div',{class:'empty'},'Loading…'));
+  if(!DB)return gate('Sign in needed','Open this page while signed in to Claude with the Quickogg owner account.');
+  if(!IS_ADMIN)return gate('Admin only','This area is only for Quickogg administrators.');
+  subOrders();
+  w.append(h('div',{class:'tabs',role:'tablist'},[['orders','Orders'],['rests','Restaurants'],['menu','Menu'],['pay','Payment']].map(function(t){return h('button',{role:'tab','aria-selected':S.atab===t[0]?'true':'false',onclick:function(){S.atab=t[0];S.editR=null;S.editF=null;render()}},t[1])})));
+  if(usingSample||(!dbR.length&&!dbF.length))w.append(h('div',{class:'note page',style:'gap:8px'},h('span',null,'Customers are seeing the built-in sample menu. Save it to the database to edit restaurants, items and prices.'),h('button',{class:'btn sm',style:'align-self:flex-start',id:'seedbtn',onclick:seedSample},'Save sample menu to database')));
+  w.append(S.atab==='orders'?adminOrders():S.atab==='rests'?adminRests():S.atab==='pay'?adminPay():adminMenu());
+  return w}
+function adminPay(){
+  var u=h('input',{id:'upiid',type:'text',maxlength:60,autocomplete:'off'}),n=h('input',{id:'upinm',type:'text',maxlength:60,autocomplete:'off'});u.value=UPI_ID;n.value=UPI_NAME;
+  return h('div',{class:'page'},h('div',{class:'card page',style:'gap:10px'},h('b',null,'Where online payments go'),h('span',{class:'small mut'},'Customers pay this UPI ID (the one in your PhonePe QR). Change it here when you switch to a business account.'),
+    h('div',{class:'fld'},h('label',{for:'upiid'},'UPI ID'),u),h('div',{class:'fld'},h('label',{for:'upinm'},'Name shown to customers'),n),
+    h('button',{class:'btn',onclick:async function(){var v=u.value.trim(),nm=n.value.trim();if(!/^[\w.\-]{2,}@[A-Za-z]{2,}$/.test(v)||!nm){toast('Enter a valid UPI ID and name');return}
+      try{await DB.doc('settings/payment').set({upi:v,name:nm});UPI_ID=v;UPI_NAME=nm;toast('Payment account saved')}catch(e){toast('Could not save. Try again.')}}},'Save')))}
+async function seedSample(ev){
+  var b=ev.currentTarget;b.disabled=true;b.textContent='Saving…';
+  try{for(var i=0;i<SAMPLE.rests.length;i++){var r=SAMPLE.rests[i];await DB.doc('restaurants/'+r.id).set(r)}
+    for(var j=0;j<SAMPLE.foods.length;j++){var f=SAMPLE.foods[j];await DB.doc('foods/'+f.id).set(f)}toast('Sample menu saved')}
+  catch(e){toast('Could not save the menu. Check your access.');b.disabled=false;b.textContent='Save sample menu to database'}}
+async function markPaid(oid){try{await DB.doc('orders/'+oid).update({paid:true});toast('Payment confirmed')}catch(e){toast('Could not update. Try again.')}}
+function adminOrders(){
+  var c={all:ORD.length,today:ORD.filter(isToday).length,pending:0,confirmed:0,completed:0,cancelled:0};
+  ORD.forEach(function(o){if(o.status==='Pending')c.pending++;else if(o.status==='Confirmed'||o.status==='Ready')c.confirmed++;else if(o.status==='Completed')c.completed++;else if(o.status==='Cancelled')c.cancelled++});
+  var T=[['all','Total orders'],['today','Today'],['pending','Pending'],['confirmed','Confirmed'],['completed','Completed'],['cancelled','Cancelled']];
+  var list=ORD.filter(function(o){var f=S.filter;return f==='all'||(f==='today'&&isToday(o))||(f==='pending'&&o.status==='Pending')||(f==='confirmed'&&(o.status==='Confirmed'||o.status==='Ready'))||(f==='completed'&&o.status==='Completed')||(f==='cancelled'&&o.status==='Cancelled')});
+  var w=h('div',{class:'page'});
+  w.append(h('div',{class:'stats'},T.map(function(t){return h('button',{class:'stat','aria-pressed':S.filter===t[0]?'true':'false',onclick:function(){S.filter=t[0];render()}},h('b',null,c[t[0]]),h('span',null,t[1]))})));
+  if(ordersErr)w.append(h('div',{class:'note'},'Orders could not be loaded.'));
+  w.append(list.length?h('div',{class:'list'},list.map(function(o){
+    var sel=h('select',{'aria-label':'Change status of '+o.oid},STATUSES.map(function(s){return h('option',{value:s,selected:s===o.status},s)}));
+    sel.addEventListener('change',function(){setStatus(o.oid,sel.value)});
+    var box=h('div',{class:'page',style:'gap:10px'});
+    if(o.pay==='Online (UPI)'&&!o.paid&&o.status!=='Cancelled')box.append(h('button',{class:'btn block',onclick:function(){markPaid(o.oid)}},'Payment received – confirm and send to restaurant'));
+    if(o.pay==='Online (UPI)'&&!o.paid)box.append(h('div',{class:'small mut'},'Match this in PhonePe: amount '+money(o.total)+', note “Quickogg '+o.oid+'”.'));
+    box.append(h('div',{class:'fld'},h('label',null,'Status'),sel));
+    return orderCard(o,box)})):h('div',{class:'empty'},'No orders in this view yet.'));
+  return w}
+
+/* restaurants */
+function slug(s){return (s.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'item').slice(0,24)+'_'+Math.random().toString(36).slice(2,6)}
+function adminRests(){
+  var w=h('div',{class:'page'});
+  if(S.editR)return restForm();
+  w.append(h('button',{class:'btn block',onclick:function(){S.editR={name:'',emoji:'🍽️',rating:'',reviews:'',wa:'',open:true,ownerIds:[]};render()}},ic('plus',18),'Add restaurant'));
+  w.append(h('div',{class:'list'},dbR.length?dbR.map(function(r){var n=dbF.filter(function(f){return f.rid===r.id}).length;
+    return h('div',{class:'frow'},vis(r,'v64'),h('div',{class:'info'},h('div',{class:'nm'},r.name),h('div',{class:'small mut'},n+' items · '+(r.ownerIds&&r.ownerIds.length?r.ownerIds.length+' partner(s)':'no partner linked')),restOpen(r)?h('span',{class:'pill'},'Open'):h('span',{class:'pill bad'},'Closed')),
+      h('button',{class:'btn sm line',onclick:function(){S.editR=JSON.parse(JSON.stringify(r));render()}},'Edit'))}):h('div',{class:'empty'},'No restaurants in the database yet.')));
+  return w}
+function restForm(){
+  var r=S.editR,isNew=!r.id,w=h('div',{class:'page'});
+  function inp(label,key,o){o=o||{};var i=h('input',{id:'r_'+key,type:'text',maxlength:o.max||60,placeholder:o.ph||'',inputmode:o.mode});i.value=r[key]||'';i.addEventListener('input',function(){r[key]=i.value});return h('div',{class:'fld'},h('label',{for:'r_'+key},label),i)}
+  w.append(h('h2',{class:'fd',style:'font-size:22px'},isNew?'Add restaurant':'Edit restaurant'),inp('Restaurant name','name'),
+    h('div',{class:'two'},inp('Picture emoji','emoji',{max:4}),inp('Rating (e.g. 4.5)','rating',{max:4})),
+    inp('Reviews text (e.g. 1.2k+)','reviews',{max:12}),
+    (function(){var c=h('input',{type:'checkbox',id:'r_open'});c.checked=r.open!==false;c.addEventListener('change',function(){r.open=c.checked});return h('label',{class:'sw',for:'r_open'},c,'Open for orders')})(),
+    partnerBox(r),
+    h('div',{class:'acts'},h('button',{class:'btn',onclick:saveRest},'Save'),h('button',{class:'btn line',onclick:function(){S.editR=null;render()}},'Cancel')));
+  return w}
+function partnerBox(r){
+  var box=h('div',{class:'card page',style:'gap:8px'},h('b',null,'Restaurant partners'),h('span',{class:'small mut'},'Partners see only this restaurant’s orders. Search by name to link a person who has access to this page.'));
+  var chips=h('div',{class:'chips'}),res=h('div',{class:'list'});
+  async function drawChips(){chips.replaceChildren();var ids=r.ownerIds||[];if(!ids.length){chips.append(h('span',{class:'small mut'},'No partner linked yet.'));return}
+    var ps={};try{ps=USER?await USER.profiles(ids):{}}catch(e){}
+    ids.forEach(function(id){var nm=(ps[id]&&ps[id].name)||'Partner';chips.append(h('span',{class:'chip'},nm,h('button',{'aria-label':'Remove '+nm,onclick:function(){r.ownerIds=r.ownerIds.filter(function(x){return x!==id});drawChips()}},'×')))})}
+  var q=h('input',{type:'search',placeholder:'Search partner by name…','aria-label':'Search partner',autocomplete:'off',style:'min-height:44px;border-radius:14px;border:1.5px solid var(--line);padding:0 12px;background:var(--surface);width:100%'});
+  q.addEventListener('input',async function(){res.replaceChildren();if(!USER||q.value.trim().length<2)return;var hits=[];try{hits=await USER.search(q.value.trim())}catch(e){}
+    if(!hits.length){res.append(h('div',{class:'small mut'},'No match.'));return}
+    hits.forEach(function(p){res.append(h('button',{class:'frow',onclick:function(){r.ownerIds=r.ownerIds||[];if(r.ownerIds.indexOf(p.id)<0)r.ownerIds.push(p.id);q.value='';res.replaceChildren();drawChips()}},h('span',{class:'nm'},p.name),h('span',{class:'link'},'Add')))})});
+  box.append(chips,q,res);drawChips();return box}
+async function saveRest(){
+  var r=S.editR;if(!r.name.trim()){toast('Enter the restaurant name');return}
+  var id=r.id||slug(r.name),doc={name:r.name.trim(),emoji:(r.emoji||'🍽️').trim(),rating:(r.rating||'').trim(),reviews:(r.reviews||'').trim(),wa:(r.wa||'').replace(/\D/g,'').slice(-10),open:r.open!==false,ownerIds:r.ownerIds||[]};
+  try{await DB.doc('restaurants/'+id).set(doc);toast('Restaurant saved');S.editR=null;render()}catch(e){toast('Could not save. Try again.')}}
+
+/* menu */
+function adminMenu(){
+  if(S.editF)return foodForm();
+  var w=h('div',{class:'page'});
+  if(!dbR.length){w.append(h('div',{class:'empty'},'Add a restaurant first.'));return w}
+  var sel=h('select',{id:'mrid','aria-label':'Restaurant'},h('option',{value:'all'},'All restaurants'),dbR.map(function(r){return h('option',{value:r.id,selected:S.mrid===r.id},r.name)}));
+  sel.addEventListener('change',function(){S.mrid=sel.value;render()});
+  w.append(h('div',{class:'two'},h('div',{class:'fld'},sel),h('button',{class:'btn',onclick:function(){S.editF={rid:S.mrid==='all'?dbR[0].id:S.mrid,name:'',desc:'',price:'',cat:'Snacks',emoji:'🍽️',avail:true,best:false};render()}},ic('plus',18),'Add item')));
+  var fs=dbF.filter(function(f){return S.mrid==='all'||f.rid===S.mrid});
+  w.append(fs.length?h('div',{class:'list'},fs.map(function(f){var r=dbR.find(function(x){return x.id===f.rid});
+    var p=h('input',{type:'number',inputmode:'numeric',min:0,max:9999,'aria-label':'Price of '+f.name,style:'width:84px;min-height:40px;border-radius:12px;border:1.5px solid var(--line);padding:0 8px;background:var(--surface)'});p.value=f.price;
+    p.addEventListener('change',async function(){var v=Math.round(Number(p.value));if(!(v>=0)){p.value=f.price;return}try{await DB.doc('foods/'+f.id).update({price:v});toast('Price updated')}catch(e){toast('Could not update price')}});
+    var a=h('input',{type:'checkbox','aria-label':'Available: '+f.name});a.checked=f.avail!==false;
+    a.addEventListener('change',async function(){try{await DB.doc('foods/'+f.id).update({avail:a.checked});toast(a.checked?'Marked available':'Marked sold out')}catch(e){toast('Could not update');a.checked=!a.checked}});
+    return h('div',{class:'frow',style:'align-items:flex-start'},vis(f,'v64'),h('div',{class:'info'},h('div',{class:'nm'},f.name),h('div',{class:'small mut'},(r?r.name:'')+' · '+f.cat),
+      h('div',{class:'row',style:'margin-top:6px;flex-wrap:wrap'},h('span',{class:'small'},'₹'),p,h('label',{class:'sw small'},a,'Available'),h('button',{class:'link small',onclick:function(){S.editF=JSON.parse(JSON.stringify(f));render()}},'Edit'))))})):h('div',{class:'empty'},'No items yet.'));
+  return w}
+function foodForm(){
+  var f=S.editF,isNew=!f.id,w=h('div',{class:'page'});
+  function t(label,key,o){o=o||{};var i=h(o.area?'textarea':'input',{id:'f2_'+key,type:o.num?'number':'text',inputmode:o.num?'numeric':null,maxlength:o.max||80,placeholder:o.ph||''});i.value=f[key]==null?'':f[key];i.addEventListener('input',function(){f[key]=i.value});return h('div',{class:'fld'},h('label',{for:'f2_'+key},label),i)}
+  var rs=h('select',{id:'f2_rid'},dbR.map(function(r){return h('option',{value:r.id,selected:r.id===f.rid},r.name)}));rs.addEventListener('change',function(){f.rid=rs.value});
+  var cs=h('select',{id:'f2_cat'},CATS.map(function(c){return h('option',{value:c[0],selected:c[0]===f.cat},c[0])}));cs.addEventListener('change',function(){f.cat=cs.value});
+  var prev=h('div',null,vis(f,'v88'));
+  var file=h('input',{type:'file',accept:'image/*',id:'f2_img'});
+  file.addEventListener('change',async function(){var fl=file.files&&file.files[0];if(!fl)return;
+    try{var A=await window.claude.use('assets');if(!A){toast('Photo upload is not available here');return}var up=await A.upload(fl);f.img=up.id;prev.replaceChildren(vis(f,'v88'));toast('Photo added')}catch(e){toast('Could not upload the photo')}});
+  w.append(h('h2',{class:'fd',style:'font-size:22px'},isNew?'Add item':'Edit item'),
+    h('div',{class:'fld'},h('label',{for:'f2_rid'},'Restaurant'),rs),t('Item name','name'),t('Description','desc',{area:true,max:140}),
+    h('div',{class:'two'},t('Price (₹)','price',{num:true,max:5}),h('div',{class:'fld'},h('label',{for:'f2_cat'},'Category'),cs)),
+    t('Picture emoji (used when no photo)','emoji',{max:4}),
+    h('div',{class:'fld'},h('label',{for:'f2_img'},'Photo (optional)'),prev,file),
+    (function(){var c=h('input',{type:'checkbox',id:'f2_av'});c.checked=f.avail!==false;c.addEventListener('change',function(){f.avail=c.checked});return h('label',{class:'sw',for:'f2_av'},c,'Available')})(),
+    (function(){var c=h('input',{type:'checkbox',id:'f2_best'});c.checked=!!f.best;c.addEventListener('change',function(){f.best=c.checked});return h('label',{class:'sw',for:'f2_best'},c,'Show as Best Seller')})(),
+    h('div',{class:'acts'},h('button',{class:'btn',onclick:saveFood},'Save'),h('button',{class:'btn line',onclick:function(){S.editF=null;render()}},'Cancel')));
+  return w}
+async function saveFood(){
+  var f=S.editF,price=Math.round(Number(f.price));
+  if(!f.name.trim()){toast('Enter the item name');return}if(!(price>=0)||f.price===''){toast('Enter a valid price');return}
+  var id=f.id||slug(f.name),doc={rid:f.rid,name:f.name.trim(),desc:(f.desc||'').trim(),price:price,cat:f.cat,emoji:(f.emoji||'🍽️').trim(),avail:f.avail!==false,best:!!f.best};
+  if(safeImg(f.img))doc.img=f.img;
+  try{await DB.doc('foods/'+id).set(doc);toast('Item saved');S.editF=null;render()}catch(e){toast('Could not save. Try again.')}}
+
+/* ---------- boot ---------- */
+render();
+setTimeout(function(){if(S.screen==='splash'&&mode()==='shop'){S.screen='home';render()}},1800);
+if(mode()!=='shop')S.screen='home';
+(async function(){
+  try{if(window.claude){DB=await window.claude.use('db');USER=await window.claude.use('user')}}catch(e){}
+  try{if(USER){ME=await USER.me();IS_ADMIN=await USER.canEdit()}}catch(e){}
+  READY=true;
+  if(DB){
+    try{DB.doc('settings/payment').onSnapshot(function(sn){if(sn.exists){var d=sn.data();if(d.upi)UPI_ID=d.upi;if(d.name)UPI_NAME=d.name;refresh()}},function(){})}catch(e){}
+    try{DB.collection('restaurants').onSnapshot(function(s){dbR=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});applyCatalog();refresh()},function(){});
+      DB.collection('foods').onSnapshot(function(s){dbF=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});applyCatalog();refresh()},function(){})}catch(e){}
+    HIST.filter(function(o){return o.saved==='cloud'&&o.status!=='Completed'&&o.status!=='Cancelled'}).slice(0,5).forEach(function(o){watchOrder(o.oid)})}
+  refresh()})();
+})();
+</script>
+
+</body></html>
